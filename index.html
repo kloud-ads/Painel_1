@@ -53,27 +53,40 @@
     .w-mm-val { font-size: 1.4vw; font-weight: 800; display: flex; align-items: center; gap: 4px; }
     .w-footer-info { display: flex; justify-content: space-around; background: rgba(255,255,255,0.05); padding: 1.2vh 1vw; border-radius: 1vw; }
     .w-f-val { font-size: 1vw; font-weight: 800; }
-    .logo-area { text-align: center; padding-bottom: 1vh; }
-    .logo-area img { width: 100%; height: 19vh; object-fit: cover; object-position: center; }
-    .site-url { font-size: 0.72vw; letter-spacing: 0.22em; white-space: nowrap; opacity: 0.6; margin-top: 1vh; }
+    .logo-area { text-align: center; padding-bottom: 1vh; width: 100%; overflow: hidden; }
+    .logo-area img { width: 100%; height: 23vh; object-fit: cover; object-position: center; transform: scale(1.28); }
+    .site-url { font-size: 0.95vw; font-weight: 700; letter-spacing: 0.18em; white-space: nowrap; opacity: 0.85; margin-top: 1.2vh; width: 100%; }
 
     /* ---------- area principal e slides de 10s ---------- */
     .main-area { position: relative; padding: 4vh 3vw; display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: hidden; }
-    /* Linha do tempo em CSS puro: 10s cada parte, ciclo de 30s.
-       Nao depende dos relogios de JavaScript, que o player congela. */
+    /* Reproducao unica, sem repeticao no codigo: 10s noticias,
+       10s loterias, 12s horoscopo e encerra. Quem le o arquivo do
+       zero a cada entrada na fila e o aplicativo de signage. */
     .slide { position: absolute; top: 4vh; left: 3vw; right: 3vw; bottom: 7vh;
              display: flex; flex-direction: column; min-height: 0;
              opacity: 0; pointer-events: none;
-             animation: cicloPainel 30s linear infinite; }
-    #slide-noticias  { animation-delay: 0s; }
-    #slide-loterias  { animation-delay: -20s; }
-    #slide-horoscopo { animation-delay: -10s; }
-    @keyframes cicloPainel {
-      0% { opacity: 1; }
-      31% { opacity: 1; }
-      33.333% { opacity: 0; }
-      100% { opacity: 0; }
+             animation-duration: 32s; animation-timing-function: linear;
+             animation-iteration-count: 1; animation-fill-mode: forwards; }
+    #slide-noticias  { animation-name: parteNoticias; }
+    #slide-loterias  { animation-name: parteLoterias; }
+    #slide-horoscopo { animation-name: parteHoroscopo; }
+    @keyframes parteNoticias {
+      0% { opacity: 1; } 29.7% { opacity: 1; } 31.25% { opacity: 0; } 100% { opacity: 0; }
     }
+    @keyframes parteLoterias {
+      0% { opacity: 0; } 31.25% { opacity: 0; } 32.8% { opacity: 1; }
+      60.9% { opacity: 1; } 62.5% { opacity: 0; } 100% { opacity: 0; }
+    }
+    @keyframes parteHoroscopo {
+      0% { opacity: 0; } 62.5% { opacity: 0; } 64.1% { opacity: 1; } 100% { opacity: 1; }
+    }
+    /* barra de progresso amarela embaixo, igual story, uma vez so */
+    .barra-progresso { position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+                       background: rgba(255,255,255,0.15); z-index: 5; }
+    .barra-progresso i { display: block; height: 100%; width: 0;
+                         background: var(--accent);
+                         animation: progressoPainel 32s linear 1 forwards; }
+    @keyframes progressoPainel { from { width: 0; } to { width: 100%; } }
     .dots { position: absolute; left: 0; right: 0; bottom: 3vh; }
     .slide-title { font-size: 2.2vw; font-weight: 800; margin-bottom: 3vh; display: flex; align-items: center; gap: 25px; flex-shrink: 0; }
     .slide-title::after { content: ''; height: 4px; flex: 1; background: linear-gradient(90deg, var(--accent), transparent); border-radius: 2px; }
@@ -204,6 +217,7 @@
           <div class="horo-grid-full" id="horoGrid"></div>
       </section>
 
+      <div class="barra-progresso"><i></i></div>
       <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
     </main>
   </div>
@@ -309,7 +323,14 @@
     // pagina enquanto outro conteudo esta no ar, e nem sempre eles
     // voltam. Recarregar a pagina garante uma reproducao nova e
     // limpa, igual a primeira vez que ela abriu.
-    function recarregarAoVoltar() { reiniciarRotacao(); }
+    function recarregarAoVoltar() {
+      reiniciarRotacao();
+      document.querySelectorAll('.slide, .barra-progresso i').forEach(el => {
+        el.style.animation = 'none';
+        void el.offsetWidth;
+        el.style.animation = '';
+      });
+    }
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && Date.now() - inicioRotacao > 3000) recarregarAoVoltar();
     });
