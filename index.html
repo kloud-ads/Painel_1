@@ -49,6 +49,15 @@
     .dig .strip { display: block; animation-name: rolarDigito; animation-timing-function: steps(10); animation-iteration-count: infinite; }
     .dig .strip span { display: block; height: 1em; line-height: 1; }
     @keyframes rolarDigito { to { transform: translateY(-100%); } }
+    .dig .strip.hora-dezena { animation-name: rolarHoraDezena; animation-timing-function: linear; }
+    @keyframes rolarHoraDezena {
+      0% { transform: translateY(0); }
+      41.666% { transform: translateY(0); }
+      41.667% { transform: translateY(-1em); }
+      83.333% { transform: translateY(-1em); }
+      83.334% { transform: translateY(-2em); }
+      100% { transform: translateY(-2em); }
+    }
     .date { font-size: 0.85vw; text-transform: uppercase; letter-spacing: 1px; line-height: 1.5; text-align: center; margin-top: 1.5vh; color: #fff; opacity: 0.9; font-weight: 600; display: block; }
     .weather-card { background: var(--glass); border-radius: 2vw; padding: 3vh 1.5vw; text-align: center; border: 1px solid var(--glass-border) !important; margin: 2vh 0; }
     .city-name { font-size: 1.2vw; font-weight: 800; margin-bottom: 1.5vh; text-transform: uppercase; }
@@ -352,7 +361,8 @@
       const now = new Date();
       const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
       document.getElementById('clock').innerHTML =
-        digitoCSS(3, 86400, h * 3600 + m * 60 + s) +
+        '<span class="dig"><span class="strip hora-dezena" style="animation-duration:86400s;animation-delay:-' +
+        (h * 3600 + m * 60 + s) + 's"><span>0</span><span>1</span><span>2</span></span></span>' +
         digitoCSS(10, 36000, (h % 10) * 3600 + m * 60 + s) + ':' +
         digitoCSS(6, 3600, m * 60 + s) +
         digitoCSS(10, 600, (m % 10) * 60 + s) + ':' +
