@@ -187,7 +187,8 @@
       <!-- 20-30s: horoscopo -->
       <section class="slide" id="slide-horoscopo">
         <h2 class="slide-title">Horóscopo do Dia</h2>
-        <div class="horo-grid-full" id="horoGrid"></div>
+        <div style="text-align:right;font-size:0.8vw;opacity:0.55;">Horóscopo: Powered by Sigastra</div>
+          <div class="horo-grid-full" id="horoGrid"></div>
       </section>
 
       <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
@@ -251,7 +252,9 @@
       const agora = Date.now();
       // Vigia anti-travamento: tick muito atrasado = pagina esteve
       // congelada/pausada pelo player. Reinicia como retorno a fila.
-      if (agora - ultimoTick > 2000 && slideFixo === undefined) {
+      if (agora - ultimoTick > 2000 && slideFixo === undefined &&
+          agora - inicioRotacao > SLIDE_MS * SLIDES.length + 5000) {
+        // Voltou depois de ja ter terminado: nova reproducao.
         ultimoTick = agora;
         reiniciarRotacao();
         return;
@@ -259,8 +262,18 @@
       ultimoTick = agora;
       updateClock();
       if (slideFixo !== undefined) { mostrarSlide(slideFixo); return; }
-      const i = Math.floor((agora - inicioRotacao) / SLIDE_MS) % SLIDES.length;
-      mostrarSlide(i);
+      const decorrido = agora - inicioRotacao;
+      if (decorrido >= SLIDE_MS * SLIDES.length) {
+        // Fim da reproducao (30s): fica no horoscopo, sem piscar de
+        // volta para as noticias. Quem corta para o proximo conteudo
+        // e o aplicativo de signage, no tempo dele.
+        mostrarSlide(SLIDES.length - 1);
+        // Se a pagina continuar viva muito depois do fim, e sinal de
+        // que ela voltou a fila sem aviso do player: recomeca.
+        if (decorrido > SLIDE_MS * SLIDES.length + 45000) reiniciarRotacao();
+        return;
+      }
+      mostrarSlide(Math.floor(decorrido / SLIDE_MS));
     }
 
     // Retorno a fila do signage: reinicia do comeco e atualiza dados.
@@ -496,31 +509,36 @@
         return; // ja e o horoscopo de hoje: nao busca de novo
       }
       if (cached && cached.data) renderHoroscope(cached.data.itens || cached.data);
+      const cortar = (texto) => {
+        texto = (texto || '').replace(/\s+/g, ' ').trim();
+        const p1 = texto.indexOf('.');
+        const p2 = p1 >= 0 ? texto.indexOf('.', p1 + 1) : -1;
+        if (p2 !== -1) return texto.substring(0, p2 + 1);
+        if (p1 !== -1) return texto.substring(0, p1 + 1);
+        return texto;
+      };
       try {
-        // Fonte gratuita em portugues, sem chave (a anterior pedia
-        // chave e os textos vinham vazios). Os 12 signos sao buscados
-        // em paralelo para o texto ja estar pronto quando o slide
-        // do horoscopo entrar, aos 20 segundos.
-        const buscarSigno = async (signo) => {
-          try {
-            const d = await fetchComTimeout(
-              `https://api.astroway.info/v1/public/horoscope/daily?sign=${signo.slug}&lang=pt`, 6000);
-            let texto = ((d.data && d.data.horoscope) || '').replace(/\s+/g, ' ').trim();
-            const p1 = texto.indexOf('.');
-            const p2 = p1 >= 0 ? texto.indexOf('.', p1 + 1) : -1;
-            if (p2 !== -1) texto = texto.substring(0, p2 + 1);
-            else if (p1 !== -1) texto = texto.substring(0, p1 + 1);
-            return { ...signo, texto: texto || null };
-          } catch (e) {
-            return { ...signo, texto: null };
+        // Fonte principal: Sigastra, os 12 signos em pt-BR num pedido
+        // so, atualizada todo dia. Reserva: AstroWay, signo a signo.
+        let itens = null;
+        try {
+          const d = await fetchComTimeout('https://sigastra.com/api/v1/daily?lang=pt-BR', 8000);
+          if (d && Array.isArray(d.items) && d.items.length >= 12) {
+            const porSigno = {};
+            d.items.forEach(i => { porSigno[String(i.sign).toLowerCase()] = cortar(i.text); });
+            itens = ZODIAC_DATA.map(s => ({ ...s, texto: porSigno[s.slug] || null }));
+            if (itens.filter(i => i.texto).length < 12) itens = null;
           }
-        };
-        let itens = await Promise.all(ZODIAC_DATA.map(buscarSigno));
-        // Segunda tentativa so para os signos que falharam.
-        if (itens.some(i => !i.texto)) {
-          const faltantes = itens.filter(i => !i.texto);
-          const retry = await Promise.all(faltantes.map(buscarSigno));
-          itens = itens.map(i => i.texto ? i : (retry.find(r => r.slug === i.slug && r.texto) || i));
+        } catch (e) { itens = null; }
+        if (!itens) {
+          const buscarSigno = async (signo) => {
+            try {
+              const d = await fetchComTimeout(
+                `https://api.astroway.info/v1/public/horoscope/daily?sign=${signo.slug}&lang=pt`, 6000);
+              return { ...signo, texto: cortar((d.data && d.data.horoscope) || '') || null };
+            } catch (e) { return { ...signo, texto: null }; }
+          };
+          itens = await Promise.all(ZODIAC_DATA.map(buscarSigno));
         }
         const reais = itens.filter(i => i.texto).length;
         const exibicao = itens.map(i => ({
@@ -529,7 +547,6 @@
         if (reais >= 6) {
           safeSetCache('kloud_cached_horo_v3', { dia: hoje, itens: exibicao });
         } else {
-          // Nao grava generico como se fosse o dia: tenta de novo logo.
           vencimento.horoscopo = Date.now() + 60000;
         }
         renderHoroscope(exibicao);
@@ -549,6 +566,7 @@
     updateClock();
     reiniciarRotacao();
     setInterval(tick, 250);
+    (function relogioQuadros() { tick(); requestAnimationFrame(relogioQuadros); })();
   </script>
 </body>
 </html>
