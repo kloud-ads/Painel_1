@@ -231,7 +231,10 @@
     let cicloNoticias = 0;
     try {
       cicloNoticias = Number(localStorage.getItem('kloud_ciclo_noticias') || 0);
-      localStorage.setItem('kloud_ciclo_noticias', String(cicloNoticias + 1));
+      const parte = new URLSearchParams(location.search).get('slide');
+      if (!parte || parte === 'noticias') {
+        localStorage.setItem('kloud_ciclo_noticias', String(cicloNoticias + 1));
+      }
     } catch (e) {}
     let jaMostrouNoticias = false;
     let ultimoReinicio = 0;
@@ -319,22 +322,26 @@
       } catch (e) { return null; }
     }
     async function fetchComTimeout(url, ms = 8000, opts = {}) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), ms);
+      let ctrl = null, timer = null;
+      try { ctrl = new AbortController(); timer = setTimeout(() => ctrl.abort(), ms); } catch (e) {}
       try {
-        const r = await fetch(url, { ...opts, signal: ctrl.signal, cache: 'no-store' });
+        const r = await fetch(url, { ...opts, signal: ctrl ? ctrl.signal : undefined, cache: 'no-store' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return await r.json();
-      } finally { clearTimeout(timer); }
+      } finally { if (timer) clearTimeout(timer); }
     }
+    const tudoAssentado = (promessas) => Promise.all(promessas.map(
+      pr => pr.then(v => ({ status: 'fulfilled', value: v }),
+                    e => ({ status: 'rejected', reason: e }))));
 
     const vencimento = { clima: 0, noticias: 0, loterias: 0, horoscopo: 0 };
     function atualizarDadosSeVencidos() {
       const agora = Date.now();
+      const quer = (i) => slideFixo === undefined || slideFixo === i;
       if (agora > vencimento.clima)    { vencimento.clima = agora + 10 * 60000; fetchWeather(); }
-      if (agora > vencimento.noticias) { vencimento.noticias = agora + 15 * 60000; fetchNews(); }
-      if (agora > vencimento.loterias) { vencimento.loterias = agora + 30 * 60000; fetchLotto(); }
-      if (agora > vencimento.horoscopo){ vencimento.horoscopo = agora + 60 * 60000; fetchHoroscope(); }
+      if (quer(0) && agora > vencimento.noticias) { vencimento.noticias = agora + 15 * 60000; fetchNews(); }
+      if (quer(1) && agora > vencimento.loterias) { vencimento.loterias = agora + 30 * 60000; fetchLotto(); }
+      if (quer(2) && agora > vencimento.horoscopo){ vencimento.horoscopo = agora + 60 * 60000; fetchHoroscope(); }
     }
 
     async function fetchWeather() {
@@ -365,7 +372,7 @@
     async function fetchNews() {
       const cached = safeGetCache('kloud_cached_news_v2');
       if (cached) updateNewsDisplay(cached.data);
-      const [todoDia, g1] = await Promise.allSettled([fetchTodoDia(), fetchG1()]);
+      const [todoDia, g1] = await tudoAssentado([fetchTodoDia(), fetchG1()]);
       const itens = mesclarNoticias(
         todoDia.status === 'fulfilled' ? todoDia.value : [],
         g1.status === 'fulfilled' ? g1.value : []);
