@@ -276,12 +276,27 @@
       mostrarSlide(Math.floor(decorrido / SLIDE_MS));
     }
 
-    // Retorno a fila do signage: reinicia do comeco e atualiza dados.
+    // Retorno a fila do signage: o player congela os relogios da
+    // pagina enquanto outro conteudo esta no ar, e nem sempre eles
+    // voltam. Recarregar a pagina garante uma reproducao nova e
+    // limpa, igual a primeira vez que ela abriu.
+    function recarregarAoVoltar() {
+      try {
+        const ultimo = Number(sessionStorage.getItem('kloud_reload') || 0);
+        if (Date.now() - ultimo < 15000) { reiniciarRotacao(); return; }
+        sessionStorage.setItem('kloud_reload', String(Date.now()));
+      } catch (e) {}
+      location.reload();
+    }
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) reiniciarRotacao();
+      if (!document.hidden && Date.now() - inicioRotacao > 3000) recarregarAoVoltar();
     });
-    window.addEventListener('pageshow', reiniciarRotacao);
-    window.addEventListener('focus', () => { if (Date.now() - ultimoTick > 2000) reiniciarRotacao(); });
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) recarregarAoVoltar(); else reiniciarRotacao();
+    });
+    window.addEventListener('focus', () => {
+      if (Date.now() - ultimoTick > 2000 && Date.now() - inicioRotacao > 3000) recarregarAoVoltar();
+    });
 
     function updateClock() {
       const now = new Date();
