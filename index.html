@@ -42,7 +42,13 @@
       height: 100%; min-width: 0;
     }
     .clock-section { text-align: center; }
-    .clock { font-size: 5.5vw; font-weight: 800; line-height: 0.9; letter-spacing: -3px; color: var(--accent); text-shadow: 0 10px 30px rgba(255, 215, 0, 0.3); }
+    .clock { font-size: 4.6vw; font-weight: 800; line-height: 1; letter-spacing: -2px; color: var(--accent); text-shadow: 0 10px 30px rgba(255, 215, 0, 0.3); white-space: nowrap; }
+    /* relogio movido pela linha do tempo visual: continua andando
+       mesmo com os relogios internos congelados pelo player */
+    .dig { display: inline-block; height: 1em; overflow: hidden; vertical-align: top; }
+    .dig .strip { display: block; animation-name: rolarDigito; animation-timing-function: steps(10); animation-iteration-count: infinite; }
+    .dig .strip span { display: block; height: 1em; line-height: 1; }
+    @keyframes rolarDigito { to { transform: translateY(-100%); } }
     .date { font-size: 0.85vw; text-transform: uppercase; letter-spacing: 1px; line-height: 1.5; text-align: center; margin-top: 1.5vh; color: #fff; opacity: 0.9; font-weight: 600; display: block; }
     .weather-card { background: var(--glass); border-radius: 2vw; padding: 3vh 1.5vw; text-align: center; border: 1px solid var(--glass-border) !important; margin: 2vh 0; }
     .city-name { font-size: 1.2vw; font-weight: 800; margin-bottom: 1.5vh; text-transform: uppercase; }
@@ -335,10 +341,23 @@
       if (Date.now() - ultimoTick > 2000 && Date.now() - inicioRotacao > 3000) recarregarAoVoltar();
     });
 
+    function digitoCSS(qtd, duracao, atraso) {
+      let spans = '';
+      for (let i = 0; i < qtd; i++) spans += '<span>' + i + '</span>';
+      return '<span class="dig"><span class="strip" style="animation-duration:' + duracao +
+             's;animation-delay:-' + atraso + 's;animation-timing-function:steps(' + qtd + ')">' +
+             spans + '</span></span>';
+    }
     function updateClock() {
       const now = new Date();
-      document.getElementById('clock').textContent =
-        now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+      document.getElementById('clock').innerHTML =
+        digitoCSS(3, 86400, h * 3600 + m * 60 + s) +
+        digitoCSS(10, 36000, (h % 10) * 3600 + m * 60 + s) + ':' +
+        digitoCSS(6, 3600, m * 60 + s) +
+        digitoCSS(10, 600, (m % 10) * 60 + s) + ':' +
+        digitoCSS(6, 60, s) +
+        digitoCSS(10, 10, s % 10);
       document.getElementById('date').textContent =
         now.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase();
     }
