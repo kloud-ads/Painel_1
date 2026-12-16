@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KloudAds Cinema Display</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #FFD700;
+      --text: #f8fafc;
+      --glass: rgba(255, 255, 255, 0.06);
+      --glass-border: rgba(255, 255, 255, 0.15);
+      --sidebar-width: 22vw;
+      --mega: #209869;
+      --quina: #260085;
+      --loto: #941156;
+      --bg-blue: #003366;
+      --bg-gradient: radial-gradient(circle at 10% 10%, #00509e 0%, #003366 45%),
+                    radial-gradient(circle at 90% 90%, #004080 0%, #003366 45%);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; border: none !important; }
+
+    body, html {
+      width: 100vw; height: 100vh; height: 100dvh;
+      overflow: hidden !important;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: var(--bg-blue); color: var(--text);
+    }
+
+    .bg-animation { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: var(--bg-gradient); z-index: -1; }
+    .app-container { display: grid; grid-template-columns: var(--sidebar-width) 1fr; width: 100%; height: 100%; }
+
+    /* ---------- barra lateral fixa: hora, data e clima ---------- */
+    .sidebar {
+      background: rgba(0, 30, 60, 0.6);
+      backdrop-filter: blur(30px);
+      padding: 4vh 2vw;
+      display: flex; flex-direction: column; justify-content: space-between;
+      border-right: 2px solid var(--glass-border);
+      height: 100%; min-width: 0;
+    }
+    .clock-section { text-align: center; }
+    .clock { font-size: 5.5vw; font-weight: 800; line-height: 0.9; letter-spacing: -3px; color: var(--accent); text-shadow: 0 10px 30px rgba(255, 215, 0, 0.3); }
+    .date { font-size: 0.85vw; text-transform: uppercase; letter-spacing: 1px; line-height: 1.5; text-align: center; margin-top: 1.5vh; color: #fff; opacity: 0.9; font-weight: 600; display: block; }
+    .weather-card { background: var(--glass); border-radius: 2vw; padding: 3vh 1.5vw; text-align: center; border: 1px solid var(--glass-border) !important; margin: 2vh 0; }
+    .city-name { font-size: 1.2vw; font-weight: 800; margin-bottom: 1.5vh; text-transform: uppercase; }
+    .w-icon-main { font-size: 4vw; filter: drop-shadow(0 10px 15px rgba(0,0,0,0.5)); line-height: 1.1; }
+    .temp-now { font-size: 4.5vw; font-weight: 800; line-height: 1; }
+    .w-desc { font-size: 1vw; opacity: 0.9; text-transform: capitalize; margin-bottom: 1.5vh; }
+    .w-minmax-row { display: flex; gap: 1.5vw; justify-content: center; border-top: 1px solid var(--glass-border) !important; padding-top: 1.5vh; width: 85%; margin: 0 auto 2vh; }
+    .w-mm-val { font-size: 1.4vw; font-weight: 800; display: flex; align-items: center; gap: 4px; }
+    .w-footer-info { display: flex; justify-content: space-around; background: rgba(255,255,255,0.05); padding: 1.2vh 1vw; border-radius: 1vw; }
+    .w-f-val { font-size: 1vw; font-weight: 800; }
+    .logo-area { text-align: center; padding-bottom: 1vh; }
+    .logo-area img { width: 100%; height: 19vh; object-fit: cover; object-position: center; }
+    .site-url { font-size: 0.72vw; letter-spacing: 0.22em; white-space: nowrap; opacity: 0.6; margin-top: 1vh; }
+
+    /* ---------- area principal e slides de 10s ---------- */
+    .main-area { position: relative; padding: 4vh 3vw; display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: hidden; }
+    .slide { display: none; flex-direction: column; flex: 1; min-height: 0; }
+    .slide.ativo { display: flex; animation: fadeSlide 0.6s ease; }
+    @keyframes fadeSlide { from { opacity: 0; } to { opacity: 1; } }
+    .slide-title { font-size: 2.2vw; font-weight: 800; margin-bottom: 3vh; display: flex; align-items: center; gap: 25px; flex-shrink: 0; }
+    .slide-title::after { content: ''; height: 4px; flex: 1; background: linear-gradient(90deg, var(--accent), transparent); border-radius: 2px; }
+    .dots { display: flex; gap: 0.6vw; justify-content: center; padding-top: 1.6vh; flex-shrink: 0; }
+    .dot { width: 0.65vw; height: 0.65vw; min-width: 8px; min-height: 8px; border-radius: 50%; background: rgba(255,255,255,0.25); }
+    .dot.ativo { background: var(--accent); }
+
+    /* ---------- noticias ---------- */
+    .news-wrapper { display: grid; grid-template-columns: 1.4fr 1fr; gap: 2vw; flex: 1; overflow: hidden; min-height: 0; }
+    .news-featured { position: relative; border-radius: 2.5vw; overflow: hidden; background: #004080; height: 100%; }
+    .news-featured img { width: 100%; height: 100%; object-fit: cover; }
+    .news-overlay { position: absolute; bottom: 0; left: 0; right: 0; padding: 10vh 3vw 4vh; background: linear-gradient(transparent, rgba(0,30,60,0.98)); }
+    .news-fonte { font-size: 0.85vw; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.85; margin-bottom: 1vh; }
+    .news-overlay h3 { font-size: 2.2vw; line-height: 1.2; margin-bottom: 1.5vh; color: var(--accent); font-weight: 800; }
+    .news-overlay p { font-size: 1.1vw; opacity: 0.95; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+    .news-secondary { display: grid; grid-template-rows: repeat(3, 1fr); gap: 1.5vh; height: 100%; }
+    .news-item { background: var(--glass); border-radius: 1.5vw; padding: 2vh 2vw; border: 1px solid var(--glass-border) !important; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
+    .news-item h4 { font-size: 1.15vw; font-weight: 700; line-height: 1.3; }
+    .news-item p { font-size: 0.95vw; opacity: 0.85; line-height: 1.35; margin-top: 1vh; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+
+    /* ---------- loterias: bolas harmonizadas ---------- */
+    .lotto-layout { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2vw; flex: 1; min-height: 0; }
+    .lotto-card { background: rgba(255,255,255,0.05); border-radius: 3vw; padding: 2.6vh 1.4vw; border: 1px solid var(--glass-border) !important; display: flex; flex-direction: column; justify-content: space-between; height: 100%; min-width: 0; }
+    .lotto-header { display: flex; flex-direction: column; justify-content: center; align-items: center; margin-bottom: 1vh; }
+    .lotto-logo { height: 6.5vh; width: auto; max-width: 90%; object-fit: contain; margin-bottom: 1vh; }
+    .lotto-info { font-size: 0.9vw; font-weight: 700; opacity: 0.8; letter-spacing: 1px; text-align: center; }
+    .ball-container { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0.5vh 0; min-height: 0; width: 100%; }
+    .ball-grid { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: center; gap: 0.8vw; width: 100%; height: 100%; }
+    .ball-item { aspect-ratio: 1 / 1; color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; line-height: 1; letter-spacing: -0.02em; flex: 0 0 auto; box-shadow: inset -6px -8px 14px rgba(0,0,0,0.35), inset 4px 6px 10px rgba(255,255,255,0.25), 0 6px 14px rgba(0,0,0,0.25); }
+    /* Mega-Sena (6) e Quina (5): 2 colunas, bolas grandes */
+    .balls-mega .ball-item, .balls-quina .ball-item { width: min(calc((100% - 0.8vw) / 2), 16.6vh); font-size: 3.5vw; }
+    /* Lotofacil (15): 3 colunas x 5 linhas, mesma altura de bloco */
+    .balls-loto .ball-item { width: min(calc((100% - 1.6vw) / 3), 9.6vh); font-size: 2.25vw; }
+    .prize-box { display: flex; flex-direction: column; justify-content: center; align-items: center; border-top: 1px solid rgba(255,255,255,0.1) !important; padding-top: 2vh; }
+    .prize-label { font-size: 0.9vw; font-weight: 700; opacity: 0.6; text-transform: uppercase; margin-bottom: 0.5vh; }
+    .prize-amount { font-size: 2.15vw; white-space: nowrap; font-weight: 800; color: var(--accent); text-shadow: 0 4px 10px rgba(0,0,0,0.3); text-align: center; }
+
+    /* ---------- horoscopo ---------- */
+    .horo-grid-full { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: 1vw; flex: 1; min-height: 0; }
+    .horo-box { background: var(--glass); border-radius: 1.5vw; padding: 1.5vh 1.2vw; border: 1px solid var(--glass-border) !important; display: flex; flex-direction: column; overflow: hidden; justify-content: flex-start; }
+    .horo-box header { display: flex; justify-content: space-between; align-items: center; color: var(--accent); font-size: 1.3vw; font-weight: 800; margin-bottom: 0.8vh; border-bottom: 1px solid rgba(255,255,255,0.1) !important; padding-bottom: 0.5vh; flex-shrink: 0; }
+    .horo-box p { font-size: 0.95vw; line-height: 1.4; color: #f1f5f9; font-weight: 500; text-align: left; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; text-overflow: ellipsis; }
+
+    /* ===== Tablet Galaxy Tab A11 (1340x800) =====
+       Mesmo arquivo da TV (1920x1080); aqui so reforca a leitura
+       de perto, dentro do carro, sem quebrar o layout. */
+    @media (max-width: 1400px) {
+      :root { --sidebar-width: 23vw; }
+      .clock { font-size: 5.2vw; }
+      .date { font-size: 0.95vw; }
+      .city-name { font-size: 1.3vw; }
+      .w-desc { font-size: 1.15vw; }
+      .w-f-val { font-size: 1.1vw; }
+      .site-url { font-size: 0.8vw; }
+      .slide-title { font-size: 2.4vw; }
+      .news-fonte { font-size: 0.85vw; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.85; margin-bottom: 1vh; }
+    .news-overlay h3 { font-size: 2.4vw; }
+      .news-overlay p { font-size: 1.25vw; }
+      .news-item h4 { font-size: 1.3vw; }
+      .news-item p { font-size: 1.05vw; }
+      .lotto-info { font-size: 1vw; }
+      .prize-label { font-size: 1vw; }
+      .prize-amount { font-size: 2.3vw; }
+      .horo-box header { font-size: 1.45vw; }
+      .horo-box p { font-size: 1vw; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-animation"></div>
+  <div class="app-container">
+    <aside class="sidebar">
+      <div class="clock-section">
+        <div class="clock" id="clock">00:00</div>
+        <div class="date" id="date">--</div>
+      </div>
+      <div class="weather-card">
+        <div class="city-name">AMERICANA - SP</div>
+        <div id="wIcon" class="w-icon-main">--</div>
+        <div class="temp-now"><span id="wTemp">--</span>°</div>
+        <div class="w-desc" id="wDesc">Carregando...</div>
+        <div class="w-minmax-row">
+          <div class="w-mm-item"><span class="w-mm-val" style="color: #60a5fa;">↓<span id="wMin">--</span>°</span></div>
+          <div class="w-mm-item"><span class="w-mm-val" style="color: #ef4444;">↑<span id="wMax">--</span>°</span></div>
+        </div>
+        <div class="w-footer-info">
+           <div class="w-f-item"><span class="w-f-val"><span id="wFeels">--</span>°C</span></div>
+           <div class="w-f-item"><span class="w-f-val"><span id="wHumi">--</span>% UR</span></div>
+        </div>
+      </div>
+      <div class="logo-area">
+        <img src="https://kloudads.com.br/wp-content/uploads/2026/07/logo-kloudads-768x768.png" alt="KloudAds">
+        <div class="site-url">WWW.KLOUDADS.COM.BR</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <!-- 0-10s: noticias -->
+      <section class="slide" id="slide-noticias">
+        <h2 class="slide-title">Notícias da Região</h2>
+        <div class="news-wrapper">
+          <div class="news-featured">
+            <img src="" id="newsImg0" alt="">
+            <div class="news-overlay">
+              <div class="news-fonte" id="newsFonte0"></div>
+              <h3 id="newsTitle0">Buscando notícias...</h3>
+              <p id="newsDesc0"></p>
+            </div>
+          </div>
+          <div class="news-secondary">
+            <div class="news-item"><h4 id="newsTitle1">...</h4><p id="newsDesc1"></p></div>
+            <div class="news-item"><h4 id="newsTitle2">...</h4><p id="newsDesc2"></p></div>
+            <div class="news-item"><h4 id="newsTitle3">...</h4><p id="newsDesc3"></p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 10-20s: loterias -->
+      <section class="slide" id="slide-loterias">
+        <h2 class="slide-title">Resultados Loterias</h2>
+        <div class="lotto-layout" id="lottoContent"></div>
+      </section>
+
+      <!-- 20-30s: horoscopo -->
+      <section class="slide" id="slide-horoscopo">
+        <h2 class="slide-title">Horóscopo do Dia</h2>
+        <div class="horo-grid-full" id="horoGrid"></div>
+      </section>
+
+      <div class="dots" id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+    </main>
+  </div>
+
+  <script>
+    /* ============================================================
+       Painel unico de 30s: 10s noticias + 10s loterias + 10s horoscopo.
+       Correcao do travamento da versao antiga:
+       1) A troca de slide e calculada pelo relogio (Date.now), nao
+          contando ticks. Se o player congelar/pausar a pagina, ao
+          voltar ela cai direto no slide certo, sem ficar travada.
+       2) Quando a pagina volta a ficar visivel (o conteudo retorna
+          na fila do signage), a rotacao REINICIA do comeco
+          (noticias) e os dados vencidos sao recarregados.
+       3) Um vigia detecta congelamento mesmo sem evento de
+          visibilidade: se o tick atrasar mais de 2s, trata como
+          retorno e reinicia.
+       4) Toda busca de dados tem timeout de 8s e usa o ultimo
+          conteudo salvo (cache) enquanto carrega: nunca tela vazia
+          esperando rede.
+       Teste manual: painel-unico.html?slide=loterias (ou noticias /
+       horoscopo) fixa um slide; sem parametro, roda os 30s.
+       ============================================================ */
+    const SLIDES = ['slide-noticias', 'slide-loterias', 'slide-horoscopo'];
+    const SLIDE_MS = 10000;
+    const params = new URLSearchParams(location.search);
+    const slideFixo = { noticias: 0, loterias: 1, horoscopo: 2 }[params.get('slide')];
+
+    let inicioRotacao = Date.now();
+    let slideAtual = -1;
+    let ultimoTick = Date.now();
+
+    let noticiasAtuais = [];
+    let cicloNoticias = 0;
+    let jaMostrouNoticias = false;
+    let ultimoReinicio = 0;
+    function mostrarSlide(i) {
+      if (i === slideAtual) return;
+      slideAtual = i;
+      if (i === 0) {
+        if (jaMostrouNoticias && Date.now() - ultimoReinicio > 2000) cicloNoticias++;
+        jaMostrouNoticias = true;
+        if (noticiasAtuais.length) renderNews();
+      }
+      SLIDES.forEach((id, j) => document.getElementById(id).classList.toggle('ativo', j === i));
+      document.querySelectorAll('#dots .dot').forEach((d, j) => d.classList.toggle('ativo', j === i));
+    }
+
+    function reiniciarRotacao() {
+      inicioRotacao = Date.now();
+      const agoraReinicio = Date.now();
+      slideAtual = -1;
+      mostrarSlide(slideFixo !== undefined ? slideFixo : 0);
+      ultimoReinicio = agoraReinicio;
+      atualizarDadosSeVencidos();
+    }
+
+    function tick() {
+      const agora = Date.now();
+      // Vigia anti-travamento: tick muito atrasado = pagina esteve
+      // congelada/pausada pelo player. Reinicia como retorno a fila.
+      if (agora - ultimoTick > 2000 && slideFixo === undefined) {
+        ultimoTick = agora;
+        reiniciarRotacao();
+        return;
+      }
+      ultimoTick = agora;
+      updateClock();
+      if (slideFixo !== undefined) { mostrarSlide(slideFixo); return; }
+      const i = Math.floor((agora - inicioRotacao) / SLIDE_MS) % SLIDES.length;
+      mostrarSlide(i);
+    }
+
+    // Retorno a fila do signage: reinicia do comeco e atualiza dados.
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) reiniciarRotacao();
+    });
+    window.addEventListener('pageshow', reiniciarRotacao);
+    window.addEventListener('focus', () => { if (Date.now() - ultimoTick > 2000) reiniciarRotacao(); });
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('clock').textContent =
+        now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('date').textContent =
+        now.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase();
+    }
+
+    /* ---------- dados: timeout + cache, nunca trava esperando rede ---------- */
+    function safeSetCache(key, data) {
+      try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), data })); } catch (e) {}
+    }
+    function safeGetCache(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        // compatibilidade com o cache antigo (sem carimbo de tempo)
+        return parsed && parsed.data !== undefined ? parsed : { t: 0, data: parsed };
+      } catch (e) { return null; }
+    }
+    async function fetchComTimeout(url, ms = 8000, opts = {}) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
+      try {
+        const r = await fetch(url, { ...opts, signal: ctrl.signal, cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      } finally { clearTimeout(timer); }
+    }
+
+    const vencimento = { clima: 0, noticias: 0, loterias: 0, horoscopo: 0 };
+    function atualizarDadosSeVencidos() {
+      const agora = Date.now();
+      if (agora > vencimento.clima)    { vencimento.clima = agora + 10 * 60000; fetchWeather(); }
+      if (agora > vencimento.noticias) { vencimento.noticias = agora + 15 * 60000; fetchNews(); }
+      if (agora > vencimento.loterias) { vencimento.loterias = agora + 30 * 60000; fetchLotto(); }
+      if (agora > vencimento.horoscopo){ vencimento.horoscopo = agora + 60 * 60000; fetchHoroscope(); }
+    }
+
+    async function fetchWeather() {
+      try {
+        const API_KEY = 'b0b0fbf4fb3bac7908252d23111a524d';
+        const CITY = 'Americana,BR';
+        const [currData, foreData] = await Promise.all([
+          fetchComTimeout(`https://api.openweathermap.org/data/2.5/weather?q=${CITY}&units=metric&lang=pt_br&appid=${API_KEY}`),
+          fetchComTimeout(`https://api.openweathermap.org/data/2.5/forecast?q=${CITY}&units=metric&lang=pt_br&appid=${API_KEY}`)
+        ]);
+        document.getElementById('wTemp').textContent = Math.round(currData.main.temp);
+        document.getElementById('wDesc').textContent = currData.weather[0].description;
+        document.getElementById('wFeels').textContent = Math.round(currData.main.feels_like);
+        document.getElementById('wHumi').textContent = currData.main.humidity;
+        const next24h = foreData.list.slice(0, 8);
+        document.getElementById('wMin').textContent = Math.floor(Math.min(...next24h.map(i => i.main.temp_min)));
+        document.getElementById('wMax').textContent = Math.ceil(Math.max(...next24h.map(i => i.main.temp_max)));
+        const iconMap = {"01d":"☀️","01n":"🌙","02d":"⛅","02n":"☁️","03d":"☁️","03n":"☁️","04d":"🌥️","04n":"☁️","09d":"🌦️","09n":"🌧️","10d":"🌧️","10n":"🌧️","11d":"⛈️","11n":"⛈️","13d":"❄️","13n":"❄️","50d":"🌫️","50n":"🌫️"};
+        document.getElementById('wIcon').textContent = iconMap[currData.weather[0].icon] || "☀️";
+      } catch (e) { vencimento.clima = Date.now() + 60000; }
+    }
+
+    /* Noticias de duas fontes juntas: TodoDia (Americana e regiao,
+       fonte principal) + G1 Campinas (complemento). Se uma falhar,
+       a outra segura a tela. A cada volta ao slide, a manchete em
+       destaque gira entre as 3 principais, entao as duas fontes
+       aparecem ao longo dos ciclos sem a tela ficar repetitiva. */
+    async function fetchNews() {
+      const cached = safeGetCache('kloud_cached_news_v2');
+      if (cached) updateNewsDisplay(cached.data);
+      const [todoDia, g1] = await Promise.allSettled([fetchTodoDia(), fetchG1()]);
+      const itens = mesclarNoticias(
+        todoDia.status === 'fulfilled' ? todoDia.value : [],
+        g1.status === 'fulfilled' ? g1.value : []);
+      if (itens.length) {
+        safeSetCache('kloud_cached_news_v2', itens);
+        updateNewsDisplay(itens);
+      } else {
+        vencimento.noticias = Date.now() + 60000;
+      }
+    }
+
+    async function fetchTodoDia() {
+      const posts = await fetchComTimeout(
+        'https://tododia.com.br/wp-json/wp/v2/posts?per_page=10&_embed=wp:featuredmedia&_fields=date,title,excerpt,categories,featured_media,_links,_embedded');
+      const excluir = [26795, 16, 70775]; // branded content, horoscopo, mega-sena
+      return posts
+        .filter(post => !(post.categories || []).some(c => excluir.includes(c)))
+        .map(post => ({
+          title: decodificar(post.title.rendered),
+          description: post.excerpt ? post.excerpt.rendered : '',
+          thumbnail: (((post._embedded || {})['wp:featuredmedia'] || [])[0] || {}).source_url || '',
+          fonte: 'TodoDia',
+          americana: (post.categories || []).includes(7)
+        }));
+    }
+
+    async function fetchG1() {
+      const d = await fetchComTimeout(
+        'https://api.rss2json.com/v1/api.json?rss_url=https://g1.globo.com/rss/g1/sp/campinas-regiao/');
+      if (d.status !== 'ok' || !d.items) return [];
+      return d.items
+        .filter(n => !/^Assista ao/i.test(n.title) && !/^Previsão do tempo hoje para/i.test(n.title))
+        .map(n => ({
+          title: n.title,
+          description: n.description || '',
+          thumbnail: n.thumbnail || (n.enclosure ? n.enclosure.link : '') ||
+                     ((n.description || '').match(/<img[^>]+src="([^"]+)"/) || [])[1] || '',
+          fonte: 'G1 Campinas',
+          americana: /americana/i.test(n.title)
+        }));
+    }
+
+    function decodificar(texto) {
+      const el = document.createElement('textarea');
+      el.innerHTML = texto || '';
+      return el.value;
+    }
+
+    function mesclarNoticias(todoDia, g1) {
+      // Ordem: Americana (TodoDia) primeiro, depois alterna as fontes.
+      const fila = [];
+      const americana = todoDia.filter(n => n.americana);
+      const restoTodoDia = todoDia.filter(n => !n.americana);
+      if (americana.length) fila.push(americana[0]);
+      const max = Math.max(restoTodoDia.length, g1.length);
+      for (let i = 0; i < max; i++) {
+        if (restoTodoDia[i]) fila.push(restoTodoDia[i]);
+        if (g1[i]) fila.push(g1[i]);
+      }
+      fila.push(...americana.slice(1));
+      // Remove duplicadas (mesma noticia nas duas fontes).
+      const vistas = [];
+      return fila.filter(n => {
+        const palavras = n.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 3);
+        const duplicada = vistas.some(v => {
+          const comuns = palavras.filter(w => v.includes(w)).length;
+          return palavras.length && comuns / palavras.length > 0.6;
+        });
+        if (!duplicada) vistas.push(palavras);
+        return !duplicada;
+      }).slice(0, 8);
+    }
+
+    function updateNewsDisplay(itens) {
+      if (!itens || !itens.length) return;
+      noticiasAtuais = itens;
+      renderNews();
+    }
+
+    function renderNews() {
+      const itens = noticiasAtuais;
+      if (!itens.length) return;
+      const clean = (t) => decodificar((t || '').replace(/<[^>]*>?/gm, '')).replace(/\s+/g, ' ').trim();
+      const destaque = cicloNoticias % Math.min(3, itens.length);
+      const ordem = itens.map((_, i) => itens[(destaque + i) % itens.length]);
+      const main = ordem[0];
+      const backupImg = 'https://images.unsplash.com/photo-1504711432869-efd597cdd04b?q=80&w=1200&auto=format&fit=crop';
+      const img = document.getElementById('newsImg0');
+      img.src = main.thumbnail || backupImg;
+      img.onerror = function() { this.onerror = null; this.src = backupImg; };
+      document.getElementById('newsFonte0').textContent = main.fonte || '';
+      document.getElementById('newsTitle0').textContent = main.title;
+      document.getElementById('newsDesc0').textContent = clean(main.description).substring(0, 160) + '...';
+      for (let i = 1; i <= 3; i++) {
+        const n = ordem[i % ordem.length];
+        document.getElementById(`newsTitle${i}`).textContent = n.title;
+        document.getElementById(`newsDesc${i}`).textContent =
+          (n.fonte ? n.fonte + ' • ' : '') + clean(n.description).substring(0, 100) + '...';
+      }
+    }
+
+    async function fetchLotto() {
+      const cached = safeGetCache('kloud_cached_lotto');
+      if (cached) renderLotto(cached.data);
+      try {
+        const [mega, quina, loto] = await Promise.all([
+          fetchComTimeout('https://loteriascaixa-api.herokuapp.com/api/megasena/latest'),
+          fetchComTimeout('https://loteriascaixa-api.herokuapp.com/api/quina/latest'),
+          fetchComTimeout('https://loteriascaixa-api.herokuapp.com/api/lotofacil/latest')
+        ]);
+        const data = [
+          { id: 'mega', name: 'MEGA-SENA', logo: 'https://kloudads.com.br/wp-content/uploads/2026/04/mega.png', d: mega, c: 'var(--mega)' },
+          { id: 'quina', name: 'QUINA', logo: 'https://kloudads.com.br/wp-content/uploads/2026/04/quina.png', d: quina, c: 'var(--quina)' },
+          { id: 'loto', name: 'LOTOFÁCIL', logo: 'https://kloudads.com.br/wp-content/uploads/2026/04/lotofacil.png', d: loto, c: 'var(--loto)' }
+        ];
+        safeSetCache('kloud_cached_lotto', data);
+        renderLotto(data);
+      } catch (e) { vencimento.loterias = Date.now() + 60000; }
+    }
+
+    function renderLotto(data) {
+      document.getElementById('lottoContent').innerHTML = data.map(g => `
+        <div class="lotto-card">
+          <div class="lotto-header">
+            <img src="${g.logo}" alt="${g.name}" class="lotto-logo">
+            <div class="lotto-info">CONCURSO ${g.d.concurso} • ${g.d.data}</div>
+          </div>
+          <div class="ball-container">
+            <div class="ball-grid balls-${g.id}">
+              ${[...g.d.dezenas].sort((a, b) => Number(a) - Number(b)).map(n => `<div class="ball-item" style="background: ${g.c}">${String(n).padStart(2, '0')}</div>`).join('')}
+            </div>
+          </div>
+          <div class="prize-box">
+            <p class="prize-label">Prêmio Estimado</p>
+            <p class="prize-amount">R$ ${Number(g.d.valorEstimadoProximoConcurso || 0).toLocaleString('pt-BR')}</p>
+          </div>
+        </div>`).join('');
+    }
+
+    const ZODIAC_DATA = [
+      {s:'Áries', slug:'aries', i:'♈'}, {s:'Touro', slug:'taurus', i:'♉'},
+      {s:'Gêmeos', slug:'gemini', i:'♊'}, {s:'Câncer', slug:'cancer', i:'♋'},
+      {s:'Leão', slug:'leo', i:'♌'}, {s:'Virgem', slug:'virgo', i:'♍'},
+      {s:'Libra', slug:'libra', i:'♎'}, {s:'Escorpião', slug:'scorpio', i:'♏'},
+      {s:'Sagitário', slug:'sagittarius', i:'♐'}, {s:'Capricórnio', slug:'capricorn', i:'♑'},
+      {s:'Aquário', slug:'aquarius', i:'♒'}, {s:'Peixes', slug:'pisces', i:'♓'}
+    ];
+
+    async function fetchHoroscope() {
+      const hoje = new Date().toISOString().slice(0, 10);
+      const cached = safeGetCache('kloud_cached_horo_v3');
+      if (cached && cached.data && cached.data.dia === hoje) {
+        renderHoroscope(cached.data.itens);
+        return; // ja e o horoscopo de hoje: nao busca de novo
+      }
+      if (cached && cached.data) renderHoroscope(cached.data.itens || cached.data);
+      try {
+        // Fonte gratuita em portugues, sem chave (a anterior pedia
+        // chave e os textos vinham vazios). Limite de 30 buscas/hora
+        // por rede: sao 12 signos, uma vez por dia, com cache.
+        const itens = [];
+        for (const signo of ZODIAC_DATA) {
+          try {
+            const d = await fetchComTimeout(
+              `https://api.astroway.info/v1/public/horoscope/daily?sign=${signo.slug}&lang=pt`);
+            let texto = ((d.data && d.data.horoscope) || '').replace(/\s+/g, ' ').trim();
+            const p1 = texto.indexOf('.');
+            const p2 = p1 >= 0 ? texto.indexOf('.', p1 + 1) : -1;
+            if (p2 !== -1) texto = texto.substring(0, p2 + 1);
+            else if (p1 !== -1) texto = texto.substring(0, p1 + 1);
+            itens.push({ ...signo, texto: texto || 'As estrelas estão preparando novidades.' });
+          } catch (e) {
+            itens.push({ ...signo, texto: 'As estrelas estão preparando novidades.' });
+          }
+        }
+        // So grava no cache do dia se a maioria veio de verdade;
+        // senao tenta de novo na proxima volta do painel.
+        if (itens.filter(i => !i.texto.includes('preparando novidades')).length >= 6) {
+          safeSetCache('kloud_cached_horo_v3', { dia: hoje, itens });
+        } else {
+          vencimento.horoscopo = Date.now() + 5 * 60000;
+        }
+        renderHoroscope(itens);
+      } catch (e) { vencimento.horoscopo = Date.now() + 60000; }
+    }
+
+    function renderHoroscope(data) {
+      if (!Array.isArray(data)) return;
+      document.getElementById('horoGrid').innerHTML = data.map(item => `
+        <div class="horo-box">
+          <header><span>${item.s}</span><span>${item.i}</span></header>
+          <p>${item.texto}</p>
+        </div>`).join('');
+    }
+
+    /* ---------- partida ---------- */
+    updateClock();
+    reiniciarRotacao();
+    setInterval(tick, 250);
+  </script>
+</body>
+</html>

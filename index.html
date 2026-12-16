@@ -21,7 +21,7 @@
     * { margin: 0; padding: 0; box-sizing: border-box; border: none !important; }
 
     body, html {
-      width: 100vw; height: 100vh; 
+      width: 100vw; height: 100vh; height: 100dvh; 
       overflow: hidden !important; 
       font-family: 'Plus Jakarta Sans', sans-serif;
       background: var(--bg-blue); color: var(--text);
@@ -47,8 +47,8 @@
       flex-direction: column;
       justify-content: space-between;
       border-right: 2px solid var(--glass-border);
-      height: 100vh;
-      min-width: 280px;
+      height: 100%;
+      min-width: 0;
     }
 
     .clock-section { text-align: center; }
@@ -59,9 +59,9 @@
     }
 
     .date {
-      font-size: 0.9vw; text-transform: uppercase; letter-spacing: 1px; 
+      font-size: 0.85vw; text-transform: uppercase; letter-spacing: 1px; line-height: 1.5; text-align: center; 
       margin-top: 1.5vh; color: #fff; opacity: 0.9; font-weight: 600;
-      white-space: nowrap; display: block;
+      white-space: normal; display: block;
     }
 
     .weather-card {
@@ -90,10 +90,10 @@
     .w-f-val { font-size: 1vw; font-weight: 800; }
 
     .logo-area { text-align: center; padding-bottom: 1vh; }
-    .logo-area img { width: 100%; max-width: 240px; height: auto; object-fit: contain; }
-    .site-url { font-size: 0.65vw; letter-spacing: 3px; opacity: 0.6; margin-top: 1vh; }
+    .logo-area img { width: 100%; height: 19vh; object-fit: cover; object-position: center; }
+    .site-url { font-size: 0.72vw; letter-spacing: 0.22em; white-space: nowrap; opacity: 0.6; margin-top: 1vh; }
 
-    .main-area { position: relative; padding: 4vh 3vw; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    .main-area { position: relative; padding: 4vh 3vw; display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: hidden; }
 
     .slide {
       display: flex; flex-direction: column; flex: 1;
@@ -106,12 +106,37 @@
     .news-featured { position: relative; border-radius: 2.5vw; overflow: hidden; background: #004080; height: 100%; }
     .news-featured img { width: 100%; height: 100%; object-fit: cover; }
     .news-overlay { position: absolute; bottom: 0; left: 0; right: 0; padding: 10vh 3vw 4vh; background: linear-gradient(transparent, rgba(0,30,60,0.98)); }
+    .news-fonte { font-size: 0.85vw; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.85; margin-bottom: 1vh; }
     .news-overlay h3 { font-size: 2.2vw; line-height: 1.2; margin-bottom: 1.5vh; color: var(--accent); font-weight: 800; }
-    .news-overlay p { font-size: 1.1vw; opacity: 0.95; line-height: 1.4; }
+    .news-overlay p { font-size: 1.1vw; opacity: 0.95; line-height: 1.4; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
     
     .news-secondary { display: grid; grid-template-rows: repeat(3, 1fr); gap: 1.5vh; height: 100%; }
     .news-item { background: var(--glass); border-radius: 1.5vw; padding: 2vh 2vw; border: 1px solid var(--glass-border) !important; display: flex; flex-direction: column; justify-content: center; }
     .news-item h4 { font-size: 1.15vw; font-weight: 700; line-height: 1.3; }
+    .news-item p { font-size: 0.95vw; opacity: 0.85; line-height: 1.35; margin-top: 1vh; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+
+    /* ===== Tablet Galaxy Tab A11 (1340x800) =====
+       Mesmos arquivos da TV (1920x1080); aqui so reforca a leitura
+       de perto, dentro do carro, sem quebrar o layout. */
+    @media (max-width: 1400px) {
+      :root { --sidebar-width: 23vw; }
+      .clock { font-size: 5.2vw; }
+      .date { font-size: 0.95vw; }
+      .city-name { font-size: 1.3vw; }
+      .w-desc { font-size: 1.15vw; }
+      .w-f-val { font-size: 1.1vw; }
+      .site-url { font-size: 0.8vw; }
+      .slide-title { font-size: 2.4vw; }
+      .news-overlay h3 { font-size: 2.4vw; }
+      .news-overlay p { font-size: 1.25vw; }
+      .news-item h4 { font-size: 1.3vw; }
+      .news-item p { font-size: 1.05vw; }
+      .lotto-info { font-size: 1vw; }
+      .prize-label { font-size: 1vw; }
+      .prize-amount { font-size: 2.3vw; }
+      .horo-box header { font-size: 1.45vw; }
+      .horo-box p { font-size: 1vw; }
+    }
   </style>
 </head>
 <body>
@@ -137,7 +162,7 @@
         </div>
       </div>
       <div class="logo-area">
-        <img src="https://site.wpmaster.com.br/wp-content/uploads/2026/04/logo-kloudads-e1776133415159.png" alt="KloudAds">
+        <img src="https://kloudads.com.br/wp-content/uploads/2026/07/logo-kloudads-768x768.png" alt="KloudAds">
         <div class="site-url">WWW.KLOUDADS.COM.BR</div>
       </div>
     </aside>
@@ -149,6 +174,7 @@
           <div class="news-featured">
             <img src="" id="newsImg0">
             <div class="news-overlay">
+              <div class="news-fonte" id="newsFonte0"></div>
               <h3 id="newsTitle0">Buscando notícias...</h3>
               <p id="newsDesc0"></p>
             </div>
@@ -207,38 +233,141 @@
     }
     fetchWeather();
 
-    async function fetchNews() {
-      const cachedNews = safeGetCache('kloud_cached_news');
-      if (cachedNews) {
-        updateNewsDisplay(cachedNews);
-      }
+    async function fetchComTimeout(url, ms = 8000, opts = {}) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), ms);
       try {
-        const r = await fetch('https://api.rss2json.com/v1/api.json?rss_url=https://g1.globo.com/rss/g1/sp/campinas-regiao/');
-        const d = await r.json();
-        if (d.status === 'ok' && d.items && d.items.length > 0) { 
-          safeSetCache('kloud_cached_news', d.items);
-          updateNewsDisplay(d.items); 
-        }
-      } catch (e) {}
+        const r = await fetch(url, { ...opts, signal: ctrl.signal, cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return await r.json();
+      } finally { clearTimeout(timer); }
     }
 
-    function updateNewsDisplay(allNews) {
-      if (!allNews || allNews.length === 0) return;
-      const clean = (t) => t.replace(/<[^>]*>?/gm, '').trim();
-      const main = allNews[0];
-      const backupImg = 'https://images.unsplash.com/photo-1504711432869-efd597cdd04b?q=80&w=1200&auto=format&fit=crop';
-      const mainImgElement = document.getElementById('newsImg0');
-      let imageUrl = main.thumbnail || (main.enclosure ? main.enclosure.link : '');
-      mainImgElement.src = imageUrl || backupImg;
-      mainImgElement.onerror = function() { this.src = backupImg; };
-      document.getElementById('newsTitle0').textContent = main.title;
-      document.getElementById('newsDesc0').textContent = clean(main.description).substring(0, 160) + '...';
-      for(let i=1; i<=3; i++) {
-        const n = allNews[i % allNews.length];
-        document.getElementById(`newsTitle${i}`).textContent = n.title;
-        document.getElementById(`newsDesc${i}`).textContent = clean(n.description).substring(0, 100) + '...';
+    const vencimento = { clima: 0, noticias: 0, loterias: 0, horoscopo: 0 };
+    function atualizarDadosSeVencidos() {
+      const agora = Date.now();
+      if (agora > vencimento.clima)    { vencimento.clima = agora + 10 * 60000; fetchWeather(); }
+      if (agora > vencimento.noticias) { vencimento.noticias = agora + 15 * 60000; fetchNews(); }
+      if (agora > vencimento.loterias) { vencimento.loterias = agora + 30 * 60000; fetchLotto(); }
+      if (agora > vencimento.horoscopo){ vencimento.horoscopo = agora + 60 * 60000; fetchHoroscope(); }
+    }
+
+    let noticiasAtuais = [];
+    let cicloNoticias = 0;
+    /* Noticias de duas fontes juntas: TodoDia (Americana e regiao,
+       fonte principal) + G1 Campinas (complemento). Se uma falhar,
+       a outra segura a tela. A cada volta ao slide, a manchete em
+       destaque gira entre as 3 principais, entao as duas fontes
+       aparecem ao longo dos ciclos sem a tela ficar repetitiva. */
+    async function fetchNews() {
+      const cached = safeGetCache('kloud_cached_news_v2');
+      if (cached) updateNewsDisplay(cached);
+      const [todoDia, g1] = await Promise.allSettled([fetchTodoDia(), fetchG1()]);
+      const itens = mesclarNoticias(
+        todoDia.status === 'fulfilled' ? todoDia.value : [],
+        g1.status === 'fulfilled' ? g1.value : []);
+      if (itens.length) {
+        safeSetCache('kloud_cached_news_v2', itens);
+        updateNewsDisplay(itens);
+      } else {
       }
     }
+
+    async function fetchTodoDia() {
+      const posts = await fetchComTimeout(
+        'https://tododia.com.br/wp-json/wp/v2/posts?per_page=10&_embed=wp:featuredmedia&_fields=date,title,excerpt,categories,featured_media,_links,_embedded');
+      const excluir = [26795, 16, 70775]; // branded content, horoscopo, mega-sena
+      return posts
+        .filter(post => !(post.categories || []).some(c => excluir.includes(c)))
+        .map(post => ({
+          title: decodificar(post.title.rendered),
+          description: post.excerpt ? post.excerpt.rendered : '',
+          thumbnail: (((post._embedded || {})['wp:featuredmedia'] || [])[0] || {}).source_url || '',
+          fonte: 'TodoDia',
+          americana: (post.categories || []).includes(7)
+        }));
+    }
+
+    async function fetchG1() {
+      const d = await fetchComTimeout(
+        'https://api.rss2json.com/v1/api.json?rss_url=https://g1.globo.com/rss/g1/sp/campinas-regiao/');
+      if (d.status !== 'ok' || !d.items) return [];
+      return d.items
+        .filter(n => !/^Assista ao/i.test(n.title) && !/^Previsão do tempo hoje para/i.test(n.title))
+        .map(n => ({
+          title: n.title,
+          description: n.description || '',
+          thumbnail: n.thumbnail || (n.enclosure ? n.enclosure.link : '') ||
+                     ((n.description || '').match(/<img[^>]+src="([^"]+)"/) || [])[1] || '',
+          fonte: 'G1 Campinas',
+          americana: /americana/i.test(n.title)
+        }));
+    }
+
+    function decodificar(texto) {
+      const el = document.createElement('textarea');
+      el.innerHTML = texto || '';
+      return el.value;
+    }
+
+    function mesclarNoticias(todoDia, g1) {
+      // Ordem: Americana (TodoDia) primeiro, depois alterna as fontes.
+      const fila = [];
+      const americana = todoDia.filter(n => n.americana);
+      const restoTodoDia = todoDia.filter(n => !n.americana);
+      if (americana.length) fila.push(americana[0]);
+      const max = Math.max(restoTodoDia.length, g1.length);
+      for (let i = 0; i < max; i++) {
+        if (restoTodoDia[i]) fila.push(restoTodoDia[i]);
+        if (g1[i]) fila.push(g1[i]);
+      }
+      fila.push(...americana.slice(1));
+      // Remove duplicadas (mesma noticia nas duas fontes).
+      const vistas = [];
+      return fila.filter(n => {
+        const palavras = n.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter(w => w.length > 3);
+        const duplicada = vistas.some(v => {
+          const comuns = palavras.filter(w => v.includes(w)).length;
+          return palavras.length && comuns / palavras.length > 0.6;
+        });
+        if (!duplicada) vistas.push(palavras);
+        return !duplicada;
+      }).slice(0, 8);
+    }
+
+    function updateNewsDisplay(itens) {
+      if (!itens || !itens.length) return;
+      noticiasAtuais = itens;
+      renderNews();
+    }
+
+    function renderNews() {
+      const itens = noticiasAtuais;
+      if (!itens.length) return;
+      const clean = (t) => decodificar((t || '').replace(/<[^>]*>?/gm, '')).replace(/\s+/g, ' ').trim();
+      const destaque = cicloNoticias % Math.min(3, itens.length);
+      const ordem = itens.map((_, i) => itens[(destaque + i) % itens.length]);
+      const main = ordem[0];
+      const backupImg = 'https://images.unsplash.com/photo-1504711432869-efd597cdd04b?q=80&w=1200&auto=format&fit=crop';
+      const img = document.getElementById('newsImg0');
+      img.src = main.thumbnail || backupImg;
+      img.onerror = function() { this.onerror = null; this.src = backupImg; };
+      document.getElementById('newsFonte0').textContent = main.fonte || '';
+      document.getElementById('newsTitle0').textContent = main.title;
+      document.getElementById('newsDesc0').textContent = clean(main.description).substring(0, 160) + '...';
+      for (let i = 1; i <= 3; i++) {
+        const n = ordem[i % ordem.length];
+        document.getElementById(`newsTitle${i}`).textContent = n.title;
+        document.getElementById(`newsDesc${i}`).textContent =
+          (n.fonte ? n.fonte + ' • ' : '') + clean(n.description).substring(0, 100) + '...';
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && noticiasAtuais.length) { cicloNoticias++; renderNews(); }
+    });
+
     fetchNews();
   </script>
 </body>
