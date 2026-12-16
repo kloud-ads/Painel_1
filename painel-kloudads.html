@@ -224,14 +224,21 @@
     let ultimoTick = Date.now();
 
     let noticiasAtuais = [];
+    // Fila das noticias: a cada entrada do painel, a primeira das
+    // secundarias sobe para a capa, a capa desce para a ultima
+    // secundaria, e o ciclo continua. Guardado no aparelho para
+    // continuar de onde parou mesmo recarregando a pagina.
     let cicloNoticias = 0;
+    try {
+      cicloNoticias = Number(localStorage.getItem('kloud_ciclo_noticias') || 0);
+      localStorage.setItem('kloud_ciclo_noticias', String(cicloNoticias + 1));
+    } catch (e) {}
     let jaMostrouNoticias = false;
     let ultimoReinicio = 0;
     function mostrarSlide(i) {
       if (i === slideAtual) return;
       slideAtual = i;
       if (i === 0) {
-        if (jaMostrouNoticias && Date.now() - ultimoReinicio > 2000) cicloNoticias++;
         jaMostrouNoticias = true;
         if (noticiasAtuais.length) renderNews();
       }
@@ -451,7 +458,7 @@
       const itens = noticiasAtuais;
       if (!itens.length) return;
       const clean = (t) => decodificar((t || '').replace(/<[^>]*>?/gm, '')).replace(/\s+/g, ' ').trim();
-      const destaque = 0; // manchete principal fixa, ordem previsivel
+      const destaque = cicloNoticias % Math.min(4, itens.length);
       const ordem = itens.map((_, i) => itens[(destaque + i) % itens.length]);
       const main = ordem[0];
       const backupImg = 'https://images.unsplash.com/photo-1504711432869-efd597cdd04b?q=80&w=1200&auto=format&fit=crop';
