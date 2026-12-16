@@ -41,8 +41,8 @@
       border-right: 2px solid var(--glass-border);
       height: 100%; min-width: 0;
     }
-    .clock-section { text-align: center; }
-    .clock { font-size: 4.6vw; font-weight: 800; line-height: 1; letter-spacing: -2px; color: var(--accent); text-shadow: 0 10px 30px rgba(255, 215, 0, 0.3); white-space: nowrap; }
+    .clock-section { text-align: center; overflow: hidden; width: 100%; }
+    .clock { font-size: 3.4vw; font-weight: 800; line-height: 1; letter-spacing: -2px; color: var(--accent); text-shadow: 0 10px 30px rgba(255, 215, 0, 0.3); white-space: nowrap; }
     /* relogio movido pela linha do tempo visual: continua andando
        mesmo com os relogios internos congelados pelo player */
     .dig { display: inline-block; height: 1em; overflow: hidden; vertical-align: top; }
@@ -135,7 +135,7 @@
        de perto, dentro do carro, sem quebrar o layout. */
     @media (max-width: 1400px) {
       :root { --sidebar-width: 23vw; }
-      .clock { font-size: 5.2vw; }
+      .clock { font-size: 3.6vw; }
       .date { font-size: 0.95vw; }
       .city-name { font-size: 1.3vw; }
       .w-desc { font-size: 1.15vw; }
