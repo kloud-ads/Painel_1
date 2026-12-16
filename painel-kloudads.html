@@ -423,7 +423,7 @@
       const itens = noticiasAtuais;
       if (!itens.length) return;
       const clean = (t) => decodificar((t || '').replace(/<[^>]*>?/gm, '')).replace(/\s+/g, ' ').trim();
-      const destaque = cicloNoticias % Math.min(3, itens.length);
+      const destaque = 0; // manchete principal fixa, ordem previsivel
       const ordem = itens.map((_, i) => itens[(destaque + i) % itens.length]);
       const main = ordem[0];
       const backupImg = 'https://images.unsplash.com/photo-1504711432869-efd597cdd04b?q=80&w=1200&auto=format&fit=crop';
@@ -498,31 +498,41 @@
       if (cached && cached.data) renderHoroscope(cached.data.itens || cached.data);
       try {
         // Fonte gratuita em portugues, sem chave (a anterior pedia
-        // chave e os textos vinham vazios). Limite de 30 buscas/hora
-        // por rede: sao 12 signos, uma vez por dia, com cache.
-        const itens = [];
-        for (const signo of ZODIAC_DATA) {
+        // chave e os textos vinham vazios). Os 12 signos sao buscados
+        // em paralelo para o texto ja estar pronto quando o slide
+        // do horoscopo entrar, aos 20 segundos.
+        const buscarSigno = async (signo) => {
           try {
             const d = await fetchComTimeout(
-              `https://api.astroway.info/v1/public/horoscope/daily?sign=${signo.slug}&lang=pt`);
+              `https://api.astroway.info/v1/public/horoscope/daily?sign=${signo.slug}&lang=pt`, 6000);
             let texto = ((d.data && d.data.horoscope) || '').replace(/\s+/g, ' ').trim();
             const p1 = texto.indexOf('.');
             const p2 = p1 >= 0 ? texto.indexOf('.', p1 + 1) : -1;
             if (p2 !== -1) texto = texto.substring(0, p2 + 1);
             else if (p1 !== -1) texto = texto.substring(0, p1 + 1);
-            itens.push({ ...signo, texto: texto || 'As estrelas estão preparando novidades.' });
+            return { ...signo, texto: texto || null };
           } catch (e) {
-            itens.push({ ...signo, texto: 'As estrelas estão preparando novidades.' });
+            return { ...signo, texto: null };
           }
+        };
+        let itens = await Promise.all(ZODIAC_DATA.map(buscarSigno));
+        // Segunda tentativa so para os signos que falharam.
+        if (itens.some(i => !i.texto)) {
+          const faltantes = itens.filter(i => !i.texto);
+          const retry = await Promise.all(faltantes.map(buscarSigno));
+          itens = itens.map(i => i.texto ? i : (retry.find(r => r.slug === i.slug && r.texto) || i));
         }
-        // So grava no cache do dia se a maioria veio de verdade;
-        // senao tenta de novo na proxima volta do painel.
-        if (itens.filter(i => !i.texto.includes('preparando novidades')).length >= 6) {
-          safeSetCache('kloud_cached_horo_v3', { dia: hoje, itens });
+        const reais = itens.filter(i => i.texto).length;
+        const exibicao = itens.map(i => ({
+          ...i, texto: i.texto || 'As estrelas estão preparando novidades.'
+        }));
+        if (reais >= 6) {
+          safeSetCache('kloud_cached_horo_v3', { dia: hoje, itens: exibicao });
         } else {
-          vencimento.horoscopo = Date.now() + 5 * 60000;
+          // Nao grava generico como se fosse o dia: tenta de novo logo.
+          vencimento.horoscopo = Date.now() + 60000;
         }
-        renderHoroscope(itens);
+        renderHoroscope(exibicao);
       } catch (e) { vencimento.horoscopo = Date.now() + 60000; }
     }
 
