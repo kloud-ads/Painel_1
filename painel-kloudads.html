@@ -59,9 +59,22 @@
 
     /* ---------- area principal e slides de 10s ---------- */
     .main-area { position: relative; padding: 4vh 3vw; display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: hidden; }
-    .slide { display: none; flex-direction: column; flex: 1; min-height: 0; }
-    .slide.ativo { display: flex; animation: fadeSlide 0.6s ease; }
-    @keyframes fadeSlide { from { opacity: 0; } to { opacity: 1; } }
+    /* Linha do tempo em CSS puro: 10s cada parte, ciclo de 30s.
+       Nao depende dos relogios de JavaScript, que o player congela. */
+    .slide { position: absolute; top: 4vh; left: 3vw; right: 3vw; bottom: 7vh;
+             display: flex; flex-direction: column; min-height: 0;
+             opacity: 0; pointer-events: none;
+             animation: cicloPainel 30s linear infinite; }
+    #slide-noticias  { animation-delay: 0s; }
+    #slide-loterias  { animation-delay: -20s; }
+    #slide-horoscopo { animation-delay: -10s; }
+    @keyframes cicloPainel {
+      0% { opacity: 1; }
+      31% { opacity: 1; }
+      33.333% { opacity: 0; }
+      100% { opacity: 0; }
+    }
+    .dots { position: absolute; left: 0; right: 0; bottom: 3vh; }
     .slide-title { font-size: 2.2vw; font-weight: 800; margin-bottom: 3vh; display: flex; align-items: center; gap: 25px; flex-shrink: 0; }
     .slide-title::after { content: ''; height: 4px; flex: 1; background: linear-gradient(90deg, var(--accent), transparent); border-radius: 2px; }
     .dots { display: flex; gap: 0.6vw; justify-content: center; padding-top: 1.6vh; flex-shrink: 0; }
@@ -218,6 +231,13 @@
     const SLIDE_MS = 10000;
     const params = new URLSearchParams(location.search);
     const slideFixo = { noticias: 0, loterias: 1, horoscopo: 2 }[params.get('slide')];
+    if (slideFixo !== undefined) {
+      SLIDES.forEach((id, j) => {
+        const el = document.getElementById(id);
+        el.style.animation = 'none';
+        el.style.opacity = j === slideFixo ? '1' : '0';
+      });
+    }
 
     let inicioRotacao = Date.now();
     let slideAtual = -1;
