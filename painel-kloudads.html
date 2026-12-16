@@ -270,31 +270,23 @@
       updateClock();
       if (slideFixo !== undefined) { mostrarSlide(slideFixo); return; }
       const decorrido = agora - inicioRotacao;
-      if (decorrido >= SLIDE_MS * SLIDES.length) {
-        // Fim da reproducao (30s): fica no horoscopo, sem piscar de
-        // volta para as noticias. Quem corta para o proximo conteudo
-        // e o aplicativo de signage, no tempo dele.
-        mostrarSlide(SLIDES.length - 1);
-        // Se a pagina continuar viva muito depois do fim, e sinal de
-        // que ela voltou a fila sem aviso do player: recomeca.
-        if (decorrido > SLIDE_MS * SLIDES.length + 45000) reiniciarRotacao();
+      const CICLO_MS = SLIDE_MS * SLIDES.length + 2000;
+      if (decorrido >= CICLO_MS) {
+        // Recomeca o ciclo. Os 2 segundos extras no horoscopo sao o
+        // respiro para o aplicativo cortar sem piscar as noticias.
+        inicioRotacao = agora - (decorrido % CICLO_MS);
+        mostrarSlide(0);
+        atualizarDadosSeVencidos();
         return;
       }
-      mostrarSlide(Math.floor(decorrido / SLIDE_MS));
+      mostrarSlide(Math.min(SLIDES.length - 1, Math.floor(decorrido / SLIDE_MS)));
     }
 
     // Retorno a fila do signage: o player congela os relogios da
     // pagina enquanto outro conteudo esta no ar, e nem sempre eles
     // voltam. Recarregar a pagina garante uma reproducao nova e
     // limpa, igual a primeira vez que ela abriu.
-    function recarregarAoVoltar() {
-      try {
-        const ultimo = Number(sessionStorage.getItem('kloud_reload') || 0);
-        if (Date.now() - ultimo < 15000) { reiniciarRotacao(); return; }
-        sessionStorage.setItem('kloud_reload', String(Date.now()));
-      } catch (e) {}
-      location.reload();
-    }
+    function recarregarAoVoltar() { reiniciarRotacao(); }
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden && Date.now() - inicioRotacao > 3000) recarregarAoVoltar();
     });
@@ -308,7 +300,7 @@
     function updateClock() {
       const now = new Date();
       document.getElementById('clock').textContent =
-        now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       document.getElementById('date').textContent =
         now.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }).toUpperCase();
     }
@@ -588,7 +580,6 @@
     updateClock();
     reiniciarRotacao();
     setInterval(tick, 250);
-    (function relogioQuadros() { tick(); requestAnimationFrame(relogioQuadros); })();
   </script>
 </body>
 </html>
